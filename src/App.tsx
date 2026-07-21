@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { MainLayout } from './layouts/MainLayout';
 import { LandingPage } from './pages/Landing/LandingPage';
@@ -17,6 +17,15 @@ import { AboutPage } from './pages/About/AboutPage';
 import { HelpPage } from './pages/Help/HelpPage';
 
 export default function App() {
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'dark') {
+      document.body.classList.remove('light-theme');
+    } else {
+      document.body.classList.add('light-theme');
+    }
+  }, []);
+
   return (
     <Router>
       <Routes>
