@@ -117,6 +117,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
           <NavLink
             key={item.path}
             to={item.path}
+            end={true}
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''} ${item.highlight ? 'highlight' : ''}`}
             style={{
               padding: isCollapsed ? '12px' : '10px 14px',
