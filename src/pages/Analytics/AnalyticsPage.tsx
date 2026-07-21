@@ -6,12 +6,22 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, 
   PieChart, Pie, Cell, Legend, LineChart, Line 
 } from 'recharts';
+import { DatasetEmptyState } from '../../components/common/DatasetEmptyState';
+import { DatasetUploadModal } from '../../components/common/DatasetUploadModal';
 
 export const AnalyticsPage: React.FC = () => {
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
+
+  const loadData = () => {
+    analyticsService.getAnalyticsData().then(setAnalytics);
+  };
 
   useEffect(() => {
-    analyticsService.getAnalyticsData().then(setAnalytics);
+    loadData();
+    const handleUpdate = () => loadData();
+    window.addEventListener('dataset-updated', handleUpdate);
+    return () => window.removeEventListener('dataset-updated', handleUpdate);
   }, []);
 
   const COLORS = ['#6366F1', '#10B981', '#F59E0B', '#EF4444', '#EC4899', '#8B5CF6'];
@@ -24,7 +34,11 @@ export const AnalyticsPage: React.FC = () => {
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Enterprise insights into subscription churn patterns, payment vulnerabilities, and ML feature weights</p>
       </div>
 
-      {/* Feature Importance Weights Bar */}
+      {(!analytics || analytics.cancellationByContract.length === 0) ? (
+        <DatasetEmptyState onOpenUpload={() => setIsUploadOpen(true)} />
+      ) : (
+        <>
+          {/* Feature Importance Weights Bar */}
       <div className="glass-panel" style={{ padding: '28px' }}>
         <h3 style={{ fontSize: '1.1rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
           <Cpu size={20} color="#818CF8" /> Machine Learning Feature Importance Weights
@@ -96,6 +110,10 @@ export const AnalyticsPage: React.FC = () => {
           </div>
         </div>
       </div>
+        </>
+      )}
+
+      <DatasetUploadModal isOpen={isUploadOpen} onClose={() => setIsUploadOpen(false)} />
     </div>
   );
 };

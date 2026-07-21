@@ -3,6 +3,7 @@ import { Sidebar } from './Sidebar';
 import { Navbar } from './Navbar';
 import { GlobalSearch } from '../components/common/GlobalSearch';
 import { NotificationDrawer } from '../components/common/NotificationDrawer';
+import { DatasetUploadModal } from '../components/common/DatasetUploadModal';
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -12,6 +13,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
 
   // Default to light mode (isDarkMode = false) unless saved preference says dark
   const [isDarkMode, setIsDarkMode] = useState(() => {
@@ -46,6 +48,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         <Navbar
           onOpenSearch={() => setIsSearchOpen(true)}
           onOpenNotifications={() => setIsNotificationsOpen(true)}
+          onOpenUploadModal={() => setIsUploadModalOpen(true)}
           isDarkMode={isDarkMode}
           onToggleTheme={toggleTheme}
         />
@@ -58,6 +61,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
       {/* Global Modals & Drawers */}
       <GlobalSearch isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
       <NotificationDrawer isOpen={isNotificationsOpen} onClose={() => setIsNotificationsOpen(false)} />
+      <DatasetUploadModal isOpen={isUploadModalOpen} onClose={() => setIsUploadModalOpen(false)} />
     </div>
   );
 };

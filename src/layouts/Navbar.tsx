@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
-import { Search, Bell, Sun, Moon, User as UserIcon, LogOut, Shield } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Search, Bell, Sun, Moon, User as UserIcon, LogOut, Upload, FileSpreadsheet, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { datasetService } from '../services/datasetService';
 
 interface NavbarProps {
   onOpenSearch: () => void;
   onOpenNotifications: () => void;
+  onOpenUploadModal: () => void;
   isDarkMode: boolean;
   onToggleTheme: () => void;
 }
@@ -12,11 +14,23 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({
   onOpenSearch,
   onOpenNotifications,
+  onOpenUploadModal,
   isDarkMode,
   onToggleTheme
 }) => {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [datasetCount, setDatasetCount] = useState<number>(() => datasetService.getDataset().length);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const handleUpdate = (e: any) => {
+      const customers = e.detail || datasetService.getDataset();
+      setDatasetCount(customers.length);
+    };
+
+    window.addEventListener('dataset-updated', handleUpdate);
+    return () => window.removeEventListener('dataset-updated', handleUpdate);
+  }, []);
 
   return (
     <header style={{
@@ -62,7 +76,49 @@ export const Navbar: React.FC<NavbarProps> = ({
       </button>
 
       {/* Right Controls */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        {/* Upload Dataset Action */}
+        <button
+          onClick={onOpenUploadModal}
+          className="btn btn-primary btn-sm"
+          style={{ fontSize: '0.82rem', padding: '8px 14px' }}
+        >
+          <Upload size={15} /> Upload Dataset
+        </button>
+
+        {datasetCount > 0 && (
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            background: 'rgba(59, 130, 246, 0.12)',
+            border: '1px solid rgba(59, 130, 246, 0.25)',
+            padding: '6px 12px',
+            borderRadius: '8px',
+            fontSize: '0.78rem',
+            fontWeight: 700,
+            color: '#1D4ED8'
+          }}>
+            <FileSpreadsheet size={14} />
+            <span>{datasetCount} Records</span>
+            <button
+              onClick={() => datasetService.clearDataset()}
+              title="Clear Dataset"
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: '#EF4444',
+                cursor: 'pointer',
+                padding: '2px',
+                display: 'flex',
+                alignItems: 'center'
+              }}
+            >
+              <Trash2 size={13} />
+            </button>
+          </div>
+        )}
+
         {/* Dark/Light Mode Toggle */}
         <button
           onClick={onToggleTheme}

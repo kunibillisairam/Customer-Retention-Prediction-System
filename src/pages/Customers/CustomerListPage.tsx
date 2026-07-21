@@ -17,6 +17,8 @@ import { RiskBadge } from '../../components/ui/RiskBadge';
 import { customerService } from '../../services/customerService';
 import { Customer } from '../../types';
 import { Toast } from '../../components/ui/Toast';
+import { DatasetEmptyState } from '../../components/common/DatasetEmptyState';
+import { DatasetUploadModal } from '../../components/common/DatasetUploadModal';
 
 export const CustomerListPage: React.FC = () => {
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -25,6 +27,7 @@ export const CustomerListPage: React.FC = () => {
   const [contractFilter, setContractFilter] = useState('All');
   const [riskFilter, setRiskFilter] = useState('All');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
   const navigate = useNavigate();
 
   const loadCustomers = () => {
@@ -38,6 +41,9 @@ export const CustomerListPage: React.FC = () => {
 
   useEffect(() => {
     loadCustomers();
+    const handleUpdate = () => loadCustomers();
+    window.addEventListener('dataset-updated', handleUpdate);
+    return () => window.removeEventListener('dataset-updated', handleUpdate);
   }, [searchTerm, planFilter, contractFilter, riskFilter]);
 
   const handleDelete = async (e: React.MouseEvent, id: string, name: string) => {
@@ -64,8 +70,8 @@ export const CustomerListPage: React.FC = () => {
         </div>
 
         <div style={{ display: 'flex', gap: '12px' }}>
-          <button className="btn btn-secondary" onClick={() => alert('Exporting Customer CSV Report...')}>
-            <Download size={16} /> Export CSV
+          <button className="btn btn-secondary" onClick={() => setIsUploadOpen(true)}>
+            <Download size={16} /> Upload Dataset (CSV)
           </button>
           <button className="btn btn-primary" onClick={() => navigate('/customers/add')}>
             <UserPlus size={16} /> Add New Customer
@@ -73,7 +79,11 @@ export const CustomerListPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Search & Advanced Filters Bar */}
+      {(customers.length === 0 && !searchTerm && planFilter === 'All' && contractFilter === 'All' && riskFilter === 'All') ? (
+        <DatasetEmptyState onOpenUpload={() => setIsUploadOpen(true)} />
+      ) : (
+        <>
+          {/* Search & Advanced Filters Bar */}
       <div className="glass-panel" style={{ padding: '20px', display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
         <div style={{ flex: 1, minWidth: '260px', position: 'relative' }}>
           <Search size={18} color="var(--text-muted)" style={{ position: 'absolute', top: '12px', left: '14px' }} />
@@ -189,6 +199,8 @@ export const CustomerListPage: React.FC = () => {
           </table>
         </div>
       </div>
+        </>
+      )}
 
       {/* Floating Add Customer Button */}
       <button
@@ -216,6 +228,7 @@ export const CustomerListPage: React.FC = () => {
       </button>
 
       {toastMessage && <Toast message={toastMessage} onClose={() => setToastMessage(null)} />}
+      <DatasetUploadModal isOpen={isUploadOpen} onClose={() => setIsUploadOpen(false)} />
     </div>
   );
 };

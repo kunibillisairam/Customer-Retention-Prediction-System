@@ -25,19 +25,29 @@ import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, 
   PieChart, Pie, Cell, BarChart, Bar, Legend 
 } from 'recharts';
+import { DatasetEmptyState } from '../../components/common/DatasetEmptyState';
+import { DatasetUploadModal } from '../../components/common/DatasetUploadModal';
 
 export const DashboardPage: React.FC = () => {
   const [kpis, setKpis] = useState<DashboardKPIs | null>(null);
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [recentCustomers, setRecentCustomers] = useState<Customer[]>([]);
   const [recentPredictions, setRecentPredictions] = useState<PredictionResult[]>([]);
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
   const navigate = useNavigate();
 
-  useEffect(() => {
+  const loadData = () => {
     analyticsService.getDashboardKPIs().then(setKpis);
     analyticsService.getAnalyticsData().then(setAnalytics);
     customerService.getCustomers().then(c => setRecentCustomers(c.slice(0, 5)));
     predictionService.getRecentPredictions().then(p => setRecentPredictions(p.slice(0, 5)));
+  };
+
+  useEffect(() => {
+    loadData();
+    const handleUpdate = () => loadData();
+    window.addEventListener('dataset-updated', handleUpdate);
+    return () => window.removeEventListener('dataset-updated', handleUpdate);
   }, []);
 
   const COLORS = ['#6366F1', '#10B981', '#F59E0B', '#EF4444'];
@@ -61,7 +71,11 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 6 Core Business KPI Cards */}
+      {(!kpis || kpis.totalCustomers === 0) ? (
+        <DatasetEmptyState onOpenUpload={() => setIsUploadOpen(true)} />
+      ) : (
+        <>
+          {/* 6 Core Business KPI Cards */}
       <div className="grid-responsive" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px' }}>
         <KpiCard
           title="Total Customers"
@@ -241,6 +255,10 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
       </div>
+        </>
+      )}
+
+      <DatasetUploadModal isOpen={isUploadOpen} onClose={() => setIsUploadOpen(false)} />
     </div>
   );
 };

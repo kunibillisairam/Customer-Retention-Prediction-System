@@ -1,15 +1,32 @@
 import React, { useEffect, useState } from 'react';
 import { FileText, Download, FileSpreadsheet, Plus, CheckCircle2 } from 'lucide-react';
 import { reportService } from '../../services/reportService';
+import { datasetService } from '../../services/datasetService';
 import { ReportItem } from '../../types';
 import { Toast } from '../../components/ui/Toast';
+import { DatasetEmptyState } from '../../components/common/DatasetEmptyState';
+import { DatasetUploadModal } from '../../components/common/DatasetUploadModal';
 
 export const ReportsPage: React.FC = () => {
   const [reports, setReports] = useState<ReportItem[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [hasData, setHasData] = useState<boolean>(() => datasetService.hasDataset());
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
+
+  const loadReports = () => {
+    setHasData(datasetService.hasDataset());
+    if (datasetService.hasDataset()) {
+      reportService.getReports().then(setReports);
+    } else {
+      setReports([]);
+    }
+  };
 
   useEffect(() => {
-    reportService.getReports().then(setReports);
+    loadReports();
+    const handleUpdate = () => loadReports();
+    window.addEventListener('dataset-updated', handleUpdate);
+    return () => window.removeEventListener('dataset-updated', handleUpdate);
   }, []);
 
   const handleGenerate = async (type: string) => {
@@ -32,16 +49,20 @@ export const ReportsPage: React.FC = () => {
         </div>
 
         <div style={{ display: 'flex', gap: '12px' }}>
-          <button onClick={() => handleGenerate('Monthly Summary')} className="btn btn-secondary">
+          <button onClick={() => handleGenerate('Monthly Summary')} className="btn btn-secondary" disabled={!hasData}>
             <Plus size={16} /> Generate Summary Report
           </button>
-          <button onClick={() => handleGenerate('Prediction Report')} className="btn btn-primary">
+          <button onClick={() => handleGenerate('Prediction Report')} className="btn btn-primary" disabled={!hasData}>
             <FileText size={16} /> Generate Prediction Audit
           </button>
         </div>
       </div>
 
-      {/* Reports List */}
+      {!hasData ? (
+        <DatasetEmptyState onOpenUpload={() => setIsUploadOpen(true)} />
+      ) : (
+        <>
+          {/* Reports List */}
       <div className="glass-panel" style={{ padding: '24px' }}>
         <div className="custom-table-container">
           <table className="custom-table">
@@ -96,8 +117,11 @@ export const ReportsPage: React.FC = () => {
           </table>
         </div>
       </div>
+        </>
+      )}
 
       {toastMessage && <Toast message={toastMessage} onClose={() => setToastMessage(null)} />}
+      <DatasetUploadModal isOpen={isUploadOpen} onClose={() => setIsUploadOpen(false)} />
     </div>
   );
 };

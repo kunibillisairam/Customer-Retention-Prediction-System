@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Search, X, User, BarChart2, AlertTriangle, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { datasetService } from '../../services/datasetService';
 
 interface GlobalSearchProps {
   isOpen: boolean;
@@ -13,11 +14,20 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ isOpen, onClose }) =
 
   if (!isOpen) return null;
 
+  const dataset = datasetService.getDataset();
+  const highRisk = dataset.filter(c => c.riskLevel === 'HIGH');
+  const firstCustomer = dataset[0];
+
   const mockQuickLinks = [
-    { title: 'Sarah Jenkins (CUST-1092) - 84.5% Churn Risk', type: 'High Risk Customer', path: '/customers/CUST-1092', icon: <User size={16} color="#EF4444" /> },
-    { title: 'Predict Cancellation Risk', type: 'Action', path: '/prediction', icon: <AlertTriangle size={16} color="#F59E0B" /> },
-    { title: 'ML Model Performance Matrix', type: 'Analytics', path: '/models', icon: <BarChart2 size={16} color="#6366F1" /> },
-    { title: 'Monthly Churn Report Feb 2025', type: 'Report', path: '/reports', icon: <ArrowRight size={16} color="#10B981" /> }
+    ...(firstCustomer ? [{
+      title: `${firstCustomer.name} (${firstCustomer.id}) - ${firstCustomer.cancellationProbability}% Churn Risk`,
+      type: firstCustomer.riskLevel === 'HIGH' ? 'High Risk Account' : 'Customer Account',
+      path: `/customers/${firstCustomer.id}`,
+      icon: <User size={16} color={firstCustomer.riskLevel === 'HIGH' ? '#EF4444' : '#3B82F6'} />
+    }] : []),
+    { title: 'Predict Subscription Cancellation Risk', type: 'Action', path: '/prediction', icon: <AlertTriangle size={16} color="#F59E0B" /> },
+    { title: 'ML Model Diagnostic & Performance', type: 'Analytics', path: '/models', icon: <BarChart2 size={16} color="#6366F1" /> },
+    { title: 'Executive Retention Audit Report', type: 'Report', path: '/reports', icon: <ArrowRight size={16} color="#10B981" /> }
   ];
 
   const handleSelect = (path: string) => {

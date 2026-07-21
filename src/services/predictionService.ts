@@ -1,26 +1,7 @@
 import apiClient from './api';
 import { PredictionRequest, PredictionResult, RiskLevel } from '../types';
 
-export const MOCK_PREDICTION_RESULTS: PredictionResult[] = [
-  {
-    id: 'PRED-9001',
-    customerId: 'CUST-1092',
-    customerName: 'Sarah Jenkins',
-    prediction: 'Will Cancel',
-    cancellationProbability: 84.5,
-    confidenceScore: 92.3,
-    riskLevel: 'HIGH',
-    businessRecommendation: 'Immediate Retention Action: Offer 20% discount on Annual Premium upgrade + complimentary dedicated account manager call within 24 hours.',
-    topContributingFactors: [
-      { factor: 'Month-to-Month Contract', impactWeight: 0.38, description: 'Short contract duration increases vulnerability to competitor offers.' },
-      { factor: 'High Support Ticket Volume (7 tickets)', impactWeight: 0.29, description: 'Recent unresolved service issues indicate customer dissatisfaction.' },
-      { factor: 'Electronic Check Payment', impactWeight: 0.18, description: 'Higher historical cancellation rate compared to auto-pay bank transfers.' },
-      { factor: 'Low Monthly Usage (14 hrs)', impactWeight: -0.15, description: 'Usage drop over 30 consecutive days.' }
-    ],
-    timestamp: new Date().toISOString(),
-    modelUsed: 'Random Forest Classifier v2.4 (Ensemble)'
-  }
-];
+export const MOCK_PREDICTION_RESULTS: PredictionResult[] = [];
 
 export const predictionService = {
   async predictCancellation(request: PredictionRequest): Promise<PredictionResult> {

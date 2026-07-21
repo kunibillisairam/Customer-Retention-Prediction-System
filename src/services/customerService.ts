@@ -1,136 +1,16 @@
 import apiClient from './api';
 import { Customer, RiskLevel, CustomerStatus } from '../types';
+import { datasetService } from './datasetService';
 
-export const INITIAL_CUSTOMERS: Customer[] = [
-  {
-    id: 'CUST-1092',
-    name: 'Sarah Jenkins',
-    email: 'sarah.j@enterprise.io',
-    phone: '+1 (555) 234-8910',
-    subscriptionPlan: 'Premium',
-    contractType: 'Month-to-Month',
-    paymentMethod: 'Electronic Check',
-    monthlyCharges: 119.99,
-    totalCharges: 1439.88,
-    tenureMonths: 12,
-    status: 'At Risk',
-    riskLevel: 'HIGH',
-    cancellationProbability: 84.5,
-    joinDate: '2024-02-15',
-    lastLoginDate: '2025-02-10',
-    supportTicketsCount: 7,
-    streamingUsageHours: 14,
-    deviceCount: 4,
-    paperlessBilling: true
-  },
-  {
-    id: 'CUST-1093',
-    name: 'Marcus Vance',
-    email: 'marcus.v@cloudtech.com',
-    phone: '+1 (555) 876-1234',
-    subscriptionPlan: 'Enterprise',
-    contractType: 'Two Year',
-    paymentMethod: 'Bank Transfer',
-    monthlyCharges: 299.00,
-    totalCharges: 7176.00,
-    tenureMonths: 24,
-    status: 'Active',
-    riskLevel: 'LOW',
-    cancellationProbability: 8.2,
-    joinDate: '2023-01-10',
-    lastLoginDate: '2025-02-18',
-    supportTicketsCount: 1,
-    streamingUsageHours: 180,
-    deviceCount: 8,
-    paperlessBilling: true
-  },
-  {
-    id: 'CUST-1094',
-    name: 'Elena Rostova',
-    email: 'elena@cybernet.de',
-    phone: '+49 171 555 4321',
-    subscriptionPlan: 'Standard',
-    contractType: 'One Year',
-    paymentMethod: 'Credit Card',
-    monthlyCharges: 79.50,
-    totalCharges: 954.00,
-    tenureMonths: 12,
-    status: 'Active',
-    riskLevel: 'MEDIUM',
-    cancellationProbability: 42.1,
-    joinDate: '2024-03-01',
-    lastLoginDate: '2025-02-16',
-    supportTicketsCount: 3,
-    streamingUsageHours: 65,
-    deviceCount: 3,
-    paperlessBilling: false
-  },
-  {
-    id: 'CUST-1095',
-    name: 'David Chen',
-    email: 'david.chen@synergy.org',
-    phone: '+1 (555) 432-9876',
-    subscriptionPlan: 'Basic',
-    contractType: 'Month-to-Month',
-    paymentMethod: 'Mailed Check',
-    monthlyCharges: 49.99,
-    totalCharges: 299.94,
-    tenureMonths: 6,
-    status: 'At Risk',
-    riskLevel: 'HIGH',
-    cancellationProbability: 91.8,
-    joinDate: '2024-08-15',
-    lastLoginDate: '2025-01-28',
-    supportTicketsCount: 9,
-    streamingUsageHours: 4,
-    deviceCount: 1,
-    paperlessBilling: false
-  },
-  {
-    id: 'CUST-1096',
-    name: 'Amara Okafor',
-    email: 'amara.o@globaltech.ng',
-    phone: '+234 803 555 6789',
-    subscriptionPlan: 'Premium',
-    contractType: 'One Year',
-    paymentMethod: 'Credit Card',
-    monthlyCharges: 129.99,
-    totalCharges: 2339.82,
-    tenureMonths: 18,
-    status: 'Active',
-    riskLevel: 'LOW',
-    cancellationProbability: 14.3,
-    joinDate: '2023-08-20',
-    lastLoginDate: '2025-02-19',
-    supportTicketsCount: 2,
-    streamingUsageHours: 120,
-    deviceCount: 5,
-    paperlessBilling: true
-  },
-  {
-    id: 'CUST-1097',
-    name: 'Liam O\'Connor',
-    email: 'liam.oc@atlantic.ie',
-    phone: '+353 87 555 9012',
-    subscriptionPlan: 'Enterprise',
-    contractType: 'Two Year',
-    paymentMethod: 'Bank Transfer',
-    monthlyCharges: 349.00,
-    totalCharges: 12564.00,
-    tenureMonths: 36,
-    status: 'Active',
-    riskLevel: 'LOW',
-    cancellationProbability: 5.6,
-    joinDate: '2022-02-01',
-    lastLoginDate: '2025-02-19',
-    supportTicketsCount: 0,
-    streamingUsageHours: 210,
-    deviceCount: 10,
-    paperlessBilling: true
-  }
-];
+export const INITIAL_CUSTOMERS: Customer[] = [];
 
-let localCustomersStore: Customer[] = [...INITIAL_CUSTOMERS];
+let localCustomersStore: Customer[] = datasetService.getDataset();
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('dataset-updated', (e: any) => {
+    localCustomersStore = e.detail || datasetService.getDataset();
+  });
+}
 
 export const customerService = {
   async getCustomers(query?: { search?: string; plan?: string; contract?: string; risk?: string }): Promise<Customer[]> {
@@ -138,8 +18,8 @@ export const customerService = {
       const response = await apiClient.get('/customers', { params: query });
       return response.data;
     } catch {
-      // Mock Fallback
-      let result = [...localCustomersStore];
+      let result = datasetService.getDataset();
+      localCustomersStore = result;
       if (query?.search) {
         const s = query.search.toLowerCase();
         result = result.filter(c => c.name.toLowerCase().includes(s) || c.email.toLowerCase().includes(s) || c.id.toLowerCase().includes(s));
