@@ -74,8 +74,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
               <ShieldCheck size={22} color="#FFF" />
             </div>
             <div>
-              <h2 style={{ fontSize: '0.95rem', fontWeight: 800, letterSpacing: '-0.01em', color: '#F9FAFB' }}>RetainAI</h2>
-              <span style={{ fontSize: '0.7rem', color: '#818CF8', fontWeight: 600 }}>Enterprise Churn ML</span>
+              <h2 style={{ fontSize: '0.95rem', fontWeight: 800, letterSpacing: '-0.01em', color: 'var(--text-main)' }}>RetainAI</h2>
+              <span style={{ fontSize: '0.7rem', color: 'var(--primary)', fontWeight: 600 }}>Enterprise Churn ML</span>
             </div>
           </div>
         )}
@@ -117,24 +117,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
           <NavLink
             key={item.path}
             to={item.path}
-            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-            style={({ isActive }) => ({
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''} ${item.highlight ? 'highlight' : ''}`}
+            style={{
               padding: isCollapsed ? '12px' : '10px 14px',
-              justifyContent: isCollapsed ? 'center' : 'flex-start',
-              borderRadius: '10px',
-              fontSize: '0.88rem',
-              fontWeight: isActive ? 700 : 500,
-              textDecoration: 'none',
-              color: isActive ? '#FFFFFF' : 'var(--text-muted)',
-              background: isActive 
-                ? (item.highlight ? 'linear-gradient(135deg, rgba(99, 102, 241, 0.4), rgba(168, 85, 247, 0.4))' : 'rgba(99, 102, 241, 0.2)') 
-                : 'transparent',
-              border: isActive ? '1px solid rgba(99, 102, 241, 0.4)' : '1px solid transparent',
-              transition: 'var(--transition-fast)'
-            })}
+              justifyContent: isCollapsed ? 'center' : 'flex-start'
+            }}
           >
             {item.icon}
             {!isCollapsed && <span>{item.label}</span>}
@@ -147,7 +134,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
         <div style={{ padding: '16px 20px', borderTop: '1px solid var(--border-color)', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
             <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10B981' }}></span>
-            <span style={{ fontWeight: 600, color: '#F9FAFB' }}>FastAPI Engine Ready</span>
+            <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>FastAPI Engine Ready</span>
           </div>
           <span>v2.4 &bull; Random Forest Active</span>
         </div>

@@ -143,7 +143,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               SA
             </div>
             <div style={{ textTransform: 'none', textAlign: 'left' }}>
-              <span style={{ fontSize: '0.85rem', fontWeight: 700, display: 'block', color: '#F9FAFB' }}>Sai Ram</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: 700, display: 'block', color: 'var(--text-main)' }}>Sai Ram</span>
               <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Retention Lead</span>
             </div>
           </div>
@@ -154,11 +154,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               top: '50px',
               right: 0,
               width: '200px',
-              background: 'rgba(17, 24, 39, 0.98)',
+              background: 'var(--bg-secondary)',
               border: '1px solid var(--border-color)',
               borderRadius: '12px',
               padding: '8px',
-              boxShadow: '0 10px 25px rgba(0,0,0,0.5)',
+              boxShadow: 'var(--glass-shadow)',
               zIndex: 100
             }}>
               <button
