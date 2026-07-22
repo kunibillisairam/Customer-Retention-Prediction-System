@@ -1,38 +1,62 @@
 import { Customer, RiskLevel, CustomerStatus, SubscriptionPlan, ContractType, PaymentMethod } from '../types';
 import { predictionService } from './predictionService';
 
-const DATASET_STORAGE_KEY = 'app_user_dataset';
+const DATASET_STORAGE_KEY = 'app_user_dataset_cache';
+
+// In-Memory dataset store preserving all parsed records (e.g. 7,000+ rows) without localStorage size limitations
+let inMemoryDataset: Customer[] = [];
+
+// Initialize in-memory dataset on load if cached
+try {
+  const cached = localStorage.getItem(DATASET_STORAGE_KEY);
+  if (cached) {
+    inMemoryDataset = JSON.parse(cached);
+  }
+} catch {
+  inMemoryDataset = [];
+}
 
 export const datasetService = {
   getDataset(): Customer[] {
-    try {
-      const saved = localStorage.getItem(DATASET_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
+    return inMemoryDataset;
   },
 
   setDataset(customers: Customer[]): void {
+    inMemoryDataset = customers;
     try {
-      localStorage.setItem(DATASET_STORAGE_KEY, JSON.stringify(customers));
-      window.dispatchEvent(new CustomEvent('dataset-updated', { detail: customers }));
+      // Store lightweight cache in localStorage to prevent QuotaExceededError
+      const lightweightCache = customers.slice(0, 1000).map(c => ({
+        id: c.id,
+        name: c.name,
+        email: c.email,
+        phone: c.phone,
+        subscriptionPlan: c.subscriptionPlan,
+        contractType: c.contractType,
+        paymentMethod: c.paymentMethod,
+        monthlyCharges: c.monthlyCharges,
+        totalCharges: c.totalCharges,
+        tenureMonths: c.tenureMonths,
+        status: c.status,
+        riskLevel: c.riskLevel,
+        cancellationProbability: c.cancellationProbability
+      }));
+      localStorage.setItem(DATASET_STORAGE_KEY, JSON.stringify(lightweightCache));
     } catch (err) {
-      console.error('Failed to save dataset to localStorage:', err);
+      console.warn('localStorage cache limit reached, preserving full dataset in memory:', err);
     }
+    window.dispatchEvent(new CustomEvent('dataset-updated', { detail: customers }));
   },
 
   clearDataset(): void {
+    inMemoryDataset = [];
     try {
       localStorage.removeItem(DATASET_STORAGE_KEY);
-      window.dispatchEvent(new CustomEvent('dataset-updated', { detail: [] }));
-    } catch (err) {
-      console.error('Failed to clear dataset:', err);
-    }
+    } catch {}
+    window.dispatchEvent(new CustomEvent('dataset-updated', { detail: [] }));
   },
 
   hasDataset(): boolean {
-    return this.getDataset().length > 0;
+    return inMemoryDataset.length > 0;
   },
 
   async parseAndLoadCSV(csvText: string): Promise<Customer[]> {
@@ -87,16 +111,15 @@ export const datasetService = {
     const rawRows: any[] = [];
     const baseCustomers: Customer[] = [];
 
-    const maxRows = Math.min(lines.length, 500);
-
-    for (let i = 1; i < maxRows; i++) {
+    // Parse ALL rows of the uploaded dataset (no arbitrary row limit)
+    for (let i = 1; i < lines.length; i++) {
       const row = parseLine(lines[i]);
       if (row.length === 0 || row.every(c => c === '')) continue;
 
       const rawId = idIdx !== -1 && row[idIdx] ? row[idIdx] : `CUST-${1000 + i}`;
       const name = nameIdx !== -1 && row[nameIdx] ? row[nameIdx] : `Customer #${i}`;
       const email = emailIdx !== -1 && row[emailIdx] ? row[emailIdx] : `customer${i}@company.com`;
-      const phone = phoneIdx !== -1 && row[phoneIdx] ? row[phoneIdx] : `+1 (555) ${100 + i}-${2000 + i}`;
+      const phone = phoneIdx !== -1 && row[phoneIdx] ? row[phoneIdx] : `+1 (555) ${100 + (i % 900)}-${2000 + (i % 8000)}`;
 
       const rawPlan = planIdx !== -1 ? row[planIdx] : '';
       let subscriptionPlan: SubscriptionPlan = 'Standard';
@@ -178,11 +201,11 @@ export const datasetService = {
       });
     }
 
-    // Save dataset state immediately for instant UI completion
+    // Save full dataset into memory & broadcast event
     this.setDataset(baseCustomers);
 
-    // Run batch predictions in background via single FastAPI request
-    predictionService.batchPredictCSV(rawRows).then(batchRes => {
+    // Run batch predictions in background via single FastAPI request for up to 500 sample rows
+    predictionService.batchPredictCSV(rawRows.slice(0, 500)).then(batchRes => {
       if (batchRes && Array.isArray(batchRes.results) && batchRes.results.length > 0) {
         for (let j = 0; j < baseCustomers.length && j < batchRes.results.length; j++) {
           const item = batchRes.results[j];
@@ -197,7 +220,7 @@ export const datasetService = {
         this.setDataset([...baseCustomers]);
       }
     }).catch(err => {
-      console.warn('Batch ML prediction background evaluation note:', err);
+      console.warn('Batch ML prediction background note:', err);
     });
 
     return baseCustomers;
