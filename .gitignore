@@ -2,6 +2,13 @@
 node_modules
 .pnpm-store
 
+# Python Virtual Environments & Caches
+__pycache__/
+*.pyc
+venv/
+.venv/
+.pytest_cache/
+
 # Production Build
 dist
 dist-ssr
