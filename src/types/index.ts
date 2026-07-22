@@ -29,25 +29,25 @@ export interface Customer {
 export interface PredictionRequest {
   customerId?: string;
   name?: string;
-  gender: string;
-  seniorCitizen: boolean;
-  partner: boolean;
-  dependents: boolean;
+  gender?: string;
+  seniorCitizen?: boolean;
+  partner?: boolean;
+  dependents?: boolean;
   tenureMonths: number;
   subscriptionPlan: SubscriptionPlan;
   contractType: ContractType;
-  paperlessBilling: boolean;
+  paperlessBilling?: boolean;
   paymentMethod: PaymentMethod;
   monthlyCharges: number;
-  totalCharges: number;
-  supportTickets: number;
-  avgMonthlyUsageHours: number;
-  latePaymentsCount: number;
+  totalCharges?: number;
+  supportTickets?: number;
+  avgMonthlyUsageHours?: number;
+  latePaymentsCount?: number;
 }
 
 export interface ContributingFactor {
   factor: string;
-  impactWeight: number; // e.g. +0.35 (Increases churn risk) or -0.20 (Decreases risk)
+  impactWeight: number;
   description: string;
 }
 
@@ -56,28 +56,13 @@ export interface PredictionResult {
   customerId: string;
   customerName: string;
   prediction: 'Will Cancel' | 'Will Retain';
-  cancellationProbability: number; // 0 to 100
-  confidenceScore: number; // 0 to 100
+  cancellationProbability: number;
+  confidenceScore: number;
   riskLevel: RiskLevel;
   businessRecommendation: string;
   topContributingFactors: ContributingFactor[];
   timestamp: string;
   modelUsed: string;
-}
-
-export interface MLModelMetric {
-  id: string;
-  modelName: string;
-  algorithm: string;
-  accuracy: number;
-  precision: number;
-  recall: number;
-  f1Score: number;
-  rocAuc: number;
-  trainingTimeMs: number;
-  predictionTimeMs: number;
-  isBestModel: boolean;
-  description: string;
 }
 
 export interface DashboardKPIs {
@@ -99,31 +84,42 @@ export interface AnalyticsData {
   featureImportance: { feature: string; importancePct: number }[];
 }
 
+export interface MLModelMetric {
+  id: string;
+  modelName: string;
+  algorithm: string;
+  accuracy: number;
+  precision: number;
+  recall: number;
+  f1Score: number;
+  rocAuc: number;
+  trainingTimeMs: number;
+  predictionTimeMs: number;
+  isBestModel: boolean;
+  description: string;
+}
+
 export interface NotificationItem {
   id: string;
   title: string;
   message: string;
-  category: 'High Risk Alert' | 'Retention Campaign' | 'Prediction Alert' | 'System Notification';
+  category?: string;
   timestamp: string;
-  isRead: boolean;
-  severity: 'high' | 'medium' | 'info';
+  isRead?: boolean;
+  read?: boolean;
+  severity?: 'critical' | 'high' | 'medium' | 'info' | string;
+  type?: 'info' | 'warning' | 'alert' | 'success' | string;
   customerId?: string;
+  link?: string;
 }
 
 export interface ReportItem {
   id: string;
   title: string;
-  type: 'Prediction Report' | 'Monthly Summary' | 'Retention Performance' | 'Model Diagnostic';
+  category?: string;
+  type?: string;
   generatedDate: string;
   fileSize: string;
-  recordCount: number;
-  downloadUrl: string;
-}
-
-export interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: 'Business Analyst' | 'Retention Manager' | 'CRM Specialist' | 'Company Admin';
-  avatarUrl: string;
+  recordCount?: number;
+  downloadUrl?: string;
 }
