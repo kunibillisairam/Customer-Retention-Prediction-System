@@ -1,16 +1,15 @@
 import { Customer, RiskLevel, CustomerStatus, SubscriptionPlan, ContractType, PaymentMethod } from '../types';
 import { predictionService } from './predictionService';
 
-const DATASET_STORAGE_KEY = 'app_user_dataset_cache';
+const DATASET_STORAGE_KEY = 'app_user_dataset';
 
-// In-Memory dataset store preserving all parsed records (e.g. 7,000+ rows) without localStorage size limitations
 let inMemoryDataset: Customer[] = [];
 
-// Initialize in-memory dataset on load if cached
+// Hydrate from localStorage on initial script load
 try {
-  const cached = localStorage.getItem(DATASET_STORAGE_KEY);
-  if (cached) {
-    inMemoryDataset = JSON.parse(cached);
+  const stored = localStorage.getItem(DATASET_STORAGE_KEY);
+  if (stored) {
+    inMemoryDataset = JSON.parse(stored);
   }
 } catch {
   inMemoryDataset = [];
@@ -18,32 +17,30 @@ try {
 
 export const datasetService = {
   getDataset(): Customer[] {
+    if (inMemoryDataset.length === 0) {
+      try {
+        const stored = localStorage.getItem(DATASET_STORAGE_KEY);
+        if (stored) {
+          inMemoryDataset = JSON.parse(stored);
+        }
+      } catch {}
+    }
     return inMemoryDataset;
   },
 
   setDataset(customers: Customer[]): void {
     inMemoryDataset = customers;
+    
+    // Save to localStorage safely (handling quota limits gracefully)
     try {
-      // Store lightweight cache in localStorage to prevent QuotaExceededError
-      const lightweightCache = customers.slice(0, 1000).map(c => ({
-        id: c.id,
-        name: c.name,
-        email: c.email,
-        phone: c.phone,
-        subscriptionPlan: c.subscriptionPlan,
-        contractType: c.contractType,
-        paymentMethod: c.paymentMethod,
-        monthlyCharges: c.monthlyCharges,
-        totalCharges: c.totalCharges,
-        tenureMonths: c.tenureMonths,
-        status: c.status,
-        riskLevel: c.riskLevel,
-        cancellationProbability: c.cancellationProbability
-      }));
-      localStorage.setItem(DATASET_STORAGE_KEY, JSON.stringify(lightweightCache));
+      localStorage.setItem(DATASET_STORAGE_KEY, JSON.stringify(customers));
     } catch (err) {
-      console.warn('localStorage cache limit reached, preserving full dataset in memory:', err);
+      console.warn('localStorage quota warning, caching first 2500 customer records locally:', err);
+      try {
+        localStorage.setItem(DATASET_STORAGE_KEY, JSON.stringify(customers.slice(0, 2500)));
+      } catch {}
     }
+
     window.dispatchEvent(new CustomEvent('dataset-updated', { detail: customers }));
   },
 
@@ -56,7 +53,7 @@ export const datasetService = {
   },
 
   hasDataset(): boolean {
-    return inMemoryDataset.length > 0;
+    return this.getDataset().length > 0;
   },
 
   async parseAndLoadCSV(csvText: string): Promise<Customer[]> {
@@ -111,7 +108,6 @@ export const datasetService = {
     const rawRows: any[] = [];
     const baseCustomers: Customer[] = [];
 
-    // Parse ALL rows of the uploaded dataset (no arbitrary row limit)
     for (let i = 1; i < lines.length; i++) {
       const row = parseLine(lines[i]);
       if (row.length === 0 || row.every(c => c === '')) continue;
@@ -201,10 +197,10 @@ export const datasetService = {
       });
     }
 
-    // Save full dataset into memory & broadcast event
+    // Save full dataset into memory & localStorage immediately
     this.setDataset(baseCustomers);
 
-    // Run batch predictions in background via single FastAPI request for up to 500 sample rows
+    // Run batch predictions in background via single FastAPI request for sample rows
     predictionService.batchPredictCSV(rawRows.slice(0, 500)).then(batchRes => {
       if (batchRes && Array.isArray(batchRes.results) && batchRes.results.length > 0) {
         for (let j = 0; j < baseCustomers.length && j < batchRes.results.length; j++) {
