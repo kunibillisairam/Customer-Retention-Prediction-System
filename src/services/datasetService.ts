@@ -41,7 +41,6 @@ export const datasetService = {
       throw new Error('CSV file is empty or missing data rows.');
     }
 
-    // Helper to parse CSV line respecting quotes
     const parseLine = (text: string) => {
       const result: string[] = [];
       let cell = '';
@@ -62,8 +61,7 @@ export const datasetService = {
     };
 
     const headers = parseLine(lines[0]).map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
-    
-    // Find column indexes
+
     const getIndex = (possibleNames: string[]) => {
       return headers.findIndex(h => possibleNames.some(p => h.includes(p)));
     };
@@ -81,10 +79,15 @@ export const datasetService = {
     const ticketsIdx = getIndex(['ticket', 'tickets', 'support']);
     const usageIdx = getIndex(['usage', 'hours', 'streaming']);
     const churnIdx = getIndex(['churn', 'status', 'cancelled']);
+    const genderIdx = getIndex(['gender', 'sex']);
+    const seniorIdx = getIndex(['senior', 'seniorcitizen']);
+    const partnerIdx = getIndex(['partner']);
+    const depIdx = getIndex(['dependent', 'dependents']);
 
     const newCustomers: Customer[] = [];
+    const maxRows = Math.min(lines.length, 500); // Process up to 500 rows efficiently
 
-    for (let i = 1; i < lines.length; i++) {
+    for (let i = 1; i < maxRows; i++) {
       const row = parseLine(lines[i]);
       if (row.length === 0 || row.every(c => c === '')) continue;
 
@@ -92,7 +95,7 @@ export const datasetService = {
       const name = nameIdx !== -1 && row[nameIdx] ? row[nameIdx] : `Customer #${i}`;
       const email = emailIdx !== -1 && row[emailIdx] ? row[emailIdx] : `customer${i}@company.com`;
       const phone = phoneIdx !== -1 && row[phoneIdx] ? row[phoneIdx] : `+1 (555) ${100 + i}-${2000 + i}`;
-      
+
       const rawPlan = planIdx !== -1 ? row[planIdx] : '';
       let subscriptionPlan: SubscriptionPlan = 'Standard';
       if (/basic/i.test(rawPlan)) subscriptionPlan = 'Basic';
@@ -114,33 +117,52 @@ export const datasetService = {
       const monthlyCharges = monthlyIdx !== -1 && !isNaN(parseFloat(row[monthlyIdx])) ? parseFloat(row[monthlyIdx]) : 79.99;
       const tenureMonths = tenureIdx !== -1 && !isNaN(parseInt(row[tenureIdx])) ? parseInt(row[tenureIdx]) : 12;
       const totalCharges = totalIdx !== -1 && !isNaN(parseFloat(row[totalIdx])) ? parseFloat(row[totalIdx]) : monthlyCharges * tenureMonths;
-      const supportTicketsCount = ticketsIdx !== -1 && !isNaN(parseInt(row[ticketsIdx])) ? parseInt(row[ticketsIdx]) : Math.floor(Math.random() * 5);
-      const streamingUsageHours = usageIdx !== -1 && !isNaN(parseInt(row[usageIdx])) ? parseInt(row[usageIdx]) : Math.floor(20 + Math.random() * 100);
+      const supportTicketsCount = ticketsIdx !== -1 && !isNaN(parseInt(row[ticketsIdx])) ? parseInt(row[ticketsIdx]) : 2;
+      const streamingUsageHours = usageIdx !== -1 && !isNaN(parseInt(row[usageIdx])) ? parseInt(row[usageIdx]) : 45;
 
-      // Compute churn risk probability dynamically using logic rules
-      let riskScore = 20;
-      if (contractType === 'Month-to-Month') riskScore += 35;
-      else if (contractType === 'One Year') riskScore += 10;
-      else riskScore -= 15;
+      const gender = genderIdx !== -1 ? row[genderIdx] : 'Female';
+      const seniorCitizen = seniorIdx !== -1 ? (row[seniorIdx] === '1' || /true|yes/i.test(row[seniorIdx])) : false;
+      const partner = partnerIdx !== -1 ? (/true|yes/i.test(row[partnerIdx])) : true;
+      const dependents = depIdx !== -1 ? (/true|yes/i.test(row[depIdx])) : false;
 
-      if (monthlyCharges > 90) riskScore += 20;
-      if (tenureMonths < 12) riskScore += 18;
-      if (supportTicketsCount > 3) riskScore += 22;
-      if (paymentMethod === 'Electronic Check') riskScore += 12;
-      if (streamingUsageHours < 15) riskScore += 15;
-
-      const cancellationProbability = Math.min(Math.max(riskScore + (Math.random() * 6 - 3), 4.2), 96.8);
-      
+      // Make prediction call to backend ML model
+      let cancellationProbability = 20.0;
       let riskLevel: RiskLevel = 'LOW';
       let status: CustomerStatus = 'Active';
-      
+
       const isChurnInCSV = churnIdx !== -1 && (/yes|true|1|cancelled|churn/i.test(row[churnIdx]));
-      if (isChurnInCSV || cancellationProbability >= 70) {
-        riskLevel = 'HIGH';
-        status = isChurnInCSV ? 'Cancelled' : 'At Risk';
-      } else if (cancellationProbability >= 40) {
-        riskLevel = 'MEDIUM';
-        status = 'Active';
+
+      try {
+        const predRes = await predictionService.predictCancellation({
+          customerId: rawId,
+          name,
+          gender,
+          seniorCitizen,
+          partner,
+          dependents,
+          tenureMonths,
+          subscriptionPlan,
+          contractType,
+          paperlessBilling: true,
+          paymentMethod,
+          monthlyCharges,
+          totalCharges,
+          supportTickets: supportTicketsCount,
+          avgMonthlyUsageHours: streamingUsageHours
+        });
+        
+        cancellationProbability = predRes.cancellationProbability;
+        riskLevel = predRes.riskLevel;
+        status = isChurnInCSV ? 'Cancelled' : (riskLevel === 'HIGH' ? 'At Risk' : 'Active');
+      } catch {
+        let riskScore = 20;
+        if (contractType === 'Month-to-Month') riskScore += 35;
+        if (monthlyCharges > 80) riskScore += 20;
+        if (tenureMonths < 12) riskScore += 18;
+        
+        cancellationProbability = Math.min(Math.max(riskScore, 5.0), 95.0);
+        riskLevel = cancellationProbability >= 70 ? 'HIGH' : (cancellationProbability >= 40 ? 'MEDIUM' : 'LOW');
+        status = isChurnInCSV ? 'Cancelled' : (riskLevel === 'HIGH' ? 'At Risk' : 'Active');
       }
 
       newCustomers.push({
@@ -156,12 +178,12 @@ export const datasetService = {
         tenureMonths,
         status,
         riskLevel,
-        cancellationProbability: parseFloat(cancellationProbability.toFixed(1)),
+        cancellationProbability,
         joinDate: new Date(Date.now() - tenureMonths * 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         lastLoginDate: new Date(Date.now() - Math.floor(Math.random() * 10) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         supportTicketsCount,
         streamingUsageHours,
-        deviceCount: Math.floor(1 + Math.random() * 5),
+        deviceCount: 3,
         paperlessBilling: true
       });
     }
@@ -171,21 +193,19 @@ export const datasetService = {
   },
 
   downloadSampleCSV(): void {
-    const csvContent = `Customer ID,Name,Email,Subscription Plan,Contract Type,Payment Method,Monthly Charges,Tenure Months,Support Tickets,Usage Hours
-CUST-2001,Alex Morgan,alex.morgan@techcorp.com,Premium,Month-to-Month,Electronic Check,119.50,6,5,12
-CUST-2002,Sophia Lin,sophia.lin@innovate.org,Enterprise,Two Year,Bank Transfer,299.00,24,1,180
-CUST-2003,James Wilson,j.wilson@cloudspace.net,Standard,One Year,Credit Card,79.99,14,2,65
-CUST-2004,Emily Taylor,emily.t@retailhub.com,Basic,Month-to-Month,Mailed Check,49.00,4,8,8
-CUST-2005,Daniel Martinez,daniel.m@cybersec.io,Premium,One Year,Credit Card,129.00,18,3,110
-CUST-2006,Rachel Adams,rachel.a@datasystems.com,Enterprise,Two Year,Bank Transfer,349.00,36,0,210
-CUST-2007,Kevin Patel,kevin.p@nexus.in,Standard,Month-to-Month,Electronic Check,89.50,8,6,22
-CUST-2008,Laura Gomez,laura.g@streamline.co,Basic,Month-to-Month,Electronic Check,55.00,2,7,10`;
+    const csvContent = `customerID,gender,SeniorCitizen,Partner,Dependents,tenure,PhoneService,MultipleLines,InternetService,OnlineSecurity,OnlineBackup,DeviceProtection,TechSupport,StreamingTV,StreamingMovies,Contract,PaperlessBilling,PaymentMethod,MonthlyCharges,TotalCharges,Churn
+7590-VHVEG,Female,0,Yes,No,1,No,No phone service,DSL,No,Yes,No,No,No,No,Month-to-month,Yes,Electronic check,29.85,29.85,No
+5575-GNVDE,Male,0,No,No,34,Yes,No,DSL,Yes,No,Yes,No,No,No,One year,No,Mailed check,56.95,1889.5,No
+3668-QPYBK,Male,0,No,No,2,Yes,No,DSL,Yes,Yes,No,No,No,No,Month-to-month,Yes,Mailed check,53.85,108.15,Yes
+7795-CFOCW,Male,0,No,No,45,No,No phone service,DSL,Yes,No,Yes,Yes,No,No,One year,No,Bank transfer (automatic),42.3,1840.75,No
+9237-HQJPM,Female,0,No,No,2,Yes,No,Fiber optic,No,No,No,No,No,No,Month-to-month,Yes,Electronic check,70.7,151.65,Yes
+9305-CDSKC,Female,0,No,No,8,Yes,Yes,Fiber optic,No,No,Yes,No,Yes,Yes,Month-to-month,Yes,Electronic check,99.65,820.5,Yes`;
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
-    link.setAttribute('download', 'sample_customer_churn_dataset.csv');
+    link.setAttribute('download', 'WA_Fn-UseC_-Telco-Customer-Churn.csv');
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();

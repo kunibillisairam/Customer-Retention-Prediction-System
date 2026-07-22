@@ -6,53 +6,39 @@ export const MOCK_MODELS: MLModelMetric[] = [
     id: 'MOD-RF-01',
     modelName: 'Random Forest Classifier',
     algorithm: 'Ensemble Learning (Bagging Decision Trees)',
-    accuracy: 91.4,
-    precision: 89.2,
-    recall: 88.5,
-    f1Score: 88.8,
-    rocAuc: 94.6,
+    accuracy: 79.9,
+    precision: 66.2,
+    recall: 49.7,
+    f1Score: 56.8,
+    rocAuc: 82.4,
     trainingTimeMs: 1420,
     predictionTimeMs: 12,
     isBestModel: true,
-    description: 'Optimal balance of accuracy, feature interpretability, and resilience to outliers.'
+    description: 'Optimal balance of accuracy, feature interpretability, and resilience to outliers trained on Telco Customer Churn dataset.'
   },
   {
-    id: 'MOD-NN-02',
-    modelName: 'Deep Neural Network (MLP)',
-    algorithm: 'Multi-Layer Perceptron (3 Dense Layers with ReLU & Dropout)',
-    accuracy: 92.1,
-    precision: 87.8,
-    recall: 90.2,
-    f1Score: 89.0,
-    rocAuc: 95.1,
-    trainingTimeMs: 8450,
-    predictionTimeMs: 38,
-    isBestModel: false,
-    description: 'Slightly higher raw accuracy but requires significantly more compute and longer inference latency.'
-  },
-  {
-    id: 'MOD-DT-03',
+    id: 'MOD-DT-02',
     modelName: 'Decision Tree Classifier',
     algorithm: 'CART (Classification and Regression Trees)',
-    accuracy: 83.5,
-    precision: 79.1,
-    recall: 81.4,
-    f1Score: 80.2,
-    rocAuc: 84.8,
+    accuracy: 73.5,
+    precision: 58.1,
+    recall: 52.4,
+    f1Score: 55.1,
+    rocAuc: 68.8,
     trainingTimeMs: 180,
     predictionTimeMs: 3,
     isBestModel: false,
-    description: 'Fastest training speed and simple tree visualization, but prone to high variance on new unseen data.'
+    description: 'Fast training speed and simple tree visualization, but prone to high variance.'
   },
   {
-    id: 'MOD-LR-04',
+    id: 'MOD-LR-03',
     modelName: 'Logistic Regression',
     algorithm: 'Generalized Linear Model with L2 Regularization',
-    accuracy: 80.2,
-    precision: 76.5,
-    recall: 77.8,
-    f1Score: 77.1,
-    rocAuc: 82.3,
+    accuracy: 78.2,
+    precision: 63.5,
+    recall: 48.8,
+    f1Score: 55.1,
+    rocAuc: 81.3,
     trainingTimeMs: 95,
     predictionTimeMs: 2,
     isBestModel: false,
@@ -63,7 +49,7 @@ export const MOCK_MODELS: MLModelMetric[] = [
 export const modelService = {
   async getModelMetrics(): Promise<MLModelMetric[]> {
     try {
-      const response = await apiClient.get('/models/comparison');
+      const response = await apiClient.get('/api/models/comparison');
       return response.data;
     } catch {
       return MOCK_MODELS;
