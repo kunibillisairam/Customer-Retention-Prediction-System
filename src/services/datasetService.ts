@@ -84,8 +84,10 @@ export const datasetService = {
     const partnerIdx = getIndex(['partner']);
     const depIdx = getIndex(['dependent', 'dependents']);
 
-    const newCustomers: Customer[] = [];
-    const maxRows = Math.min(lines.length, 500); // Process up to 500 rows efficiently
+    const rawRows: any[] = [];
+    const baseCustomers: Customer[] = [];
+
+    const maxRows = Math.min(lines.length, 500);
 
     for (let i = 1; i < maxRows; i++) {
       const row = parseLine(lines[i]);
@@ -124,48 +126,36 @@ export const datasetService = {
       const seniorCitizen = seniorIdx !== -1 ? (row[seniorIdx] === '1' || /true|yes/i.test(row[seniorIdx])) : false;
       const partner = partnerIdx !== -1 ? (/true|yes/i.test(row[partnerIdx])) : true;
       const dependents = depIdx !== -1 ? (/true|yes/i.test(row[depIdx])) : false;
-
-      // Make prediction call to backend ML model
-      let cancellationProbability = 20.0;
-      let riskLevel: RiskLevel = 'LOW';
-      let status: CustomerStatus = 'Active';
-
       const isChurnInCSV = churnIdx !== -1 && (/yes|true|1|cancelled|churn/i.test(row[churnIdx]));
 
-      try {
-        const predRes = await predictionService.predictCancellation({
-          customerId: rawId,
-          name,
-          gender,
-          seniorCitizen,
-          partner,
-          dependents,
-          tenureMonths,
-          subscriptionPlan,
-          contractType,
-          paperlessBilling: true,
-          paymentMethod,
-          monthlyCharges,
-          totalCharges,
-          supportTickets: supportTicketsCount,
-          avgMonthlyUsageHours: streamingUsageHours
-        });
-        
-        cancellationProbability = predRes.cancellationProbability;
-        riskLevel = predRes.riskLevel;
-        status = isChurnInCSV ? 'Cancelled' : (riskLevel === 'HIGH' ? 'At Risk' : 'Active');
-      } catch {
-        let riskScore = 20;
-        if (contractType === 'Month-to-Month') riskScore += 35;
-        if (monthlyCharges > 80) riskScore += 20;
-        if (tenureMonths < 12) riskScore += 18;
-        
-        cancellationProbability = Math.min(Math.max(riskScore, 5.0), 95.0);
-        riskLevel = cancellationProbability >= 70 ? 'HIGH' : (cancellationProbability >= 40 ? 'MEDIUM' : 'LOW');
-        status = isChurnInCSV ? 'Cancelled' : (riskLevel === 'HIGH' ? 'At Risk' : 'Active');
-      }
+      rawRows.push({
+        id: rawId,
+        name,
+        gender,
+        seniorCitizen,
+        partner,
+        dependents,
+        tenureMonths,
+        subscriptionPlan,
+        contractType,
+        paymentMethod,
+        monthlyCharges,
+        totalCharges,
+        supportTickets: supportTicketsCount,
+        usageHours: streamingUsageHours,
+        isChurnInCSV
+      });
 
-      newCustomers.push({
+      let riskScore = 20;
+      if (contractType === 'Month-to-Month') riskScore += 35;
+      if (monthlyCharges > 80) riskScore += 20;
+      if (tenureMonths < 12) riskScore += 18;
+
+      const cancellationProbability = Math.min(Math.max(riskScore, 5.0), 95.0);
+      const riskLevel: RiskLevel = cancellationProbability >= 70 ? 'HIGH' : (cancellationProbability >= 40 ? 'MEDIUM' : 'LOW');
+      const status: CustomerStatus = isChurnInCSV ? 'Cancelled' : (riskLevel === 'HIGH' ? 'At Risk' : 'Active');
+
+      baseCustomers.push({
         id: rawId,
         name,
         email,
@@ -188,8 +178,29 @@ export const datasetService = {
       });
     }
 
-    this.setDataset(newCustomers);
-    return newCustomers;
+    // Save dataset state immediately for instant UI completion
+    this.setDataset(baseCustomers);
+
+    // Run batch predictions in background via single FastAPI request
+    predictionService.batchPredictCSV(rawRows).then(batchRes => {
+      if (batchRes && Array.isArray(batchRes.results) && batchRes.results.length > 0) {
+        for (let j = 0; j < baseCustomers.length && j < batchRes.results.length; j++) {
+          const item = batchRes.results[j];
+          if (item) {
+            baseCustomers[j].cancellationProbability = item.cancellationProbability;
+            baseCustomers[j].riskLevel = item.riskLevel;
+            if (baseCustomers[j].status !== 'Cancelled') {
+              baseCustomers[j].status = item.riskLevel === 'HIGH' ? 'At Risk' : 'Active';
+            }
+          }
+        }
+        this.setDataset([...baseCustomers]);
+      }
+    }).catch(err => {
+      console.warn('Batch ML prediction background evaluation note:', err);
+    });
+
+    return baseCustomers;
   },
 
   downloadSampleCSV(): void {
