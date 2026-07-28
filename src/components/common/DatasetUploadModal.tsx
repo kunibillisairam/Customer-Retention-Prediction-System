@@ -1,5 +1,5 @@
-import React, { useState, useRef } from 'react';
-import { Upload, FileSpreadsheet, Download, X, CheckCircle2, AlertCircle, RefreshCw } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Upload, FileSpreadsheet, Download, X, CheckCircle2, AlertCircle, RefreshCw, Activity } from 'lucide-react';
 import { datasetService } from '../../services/datasetService';
 
 interface DatasetUploadModalProps {
@@ -17,7 +17,18 @@ export const DatasetUploadModal: React.FC<DatasetUploadModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successCount, setSuccessCount] = useState<number | null>(null);
+  const [progress, setProgress] = useState<{ percent: number, processed: number, total: number } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const handleProgress = (e: any) => {
+      if (e.detail) {
+        setProgress({ percent: e.detail.progress, processed: e.detail.processed, total: e.detail.total });
+      }
+    };
+    window.addEventListener('dataset-upload-progress', handleProgress);
+    return () => window.removeEventListener('dataset-upload-progress', handleProgress);
+  }, []);
 
   if (!isOpen) return null;
 
@@ -32,6 +43,7 @@ export const DatasetUploadModal: React.FC<DatasetUploadModalProps> = ({
     setSuccessCount(null);
 
     try {
+      setProgress({ percent: 0, processed: 0, total: 0 });
       const text = await file.text();
       const loadedCustomers = await datasetService.parseAndLoadCSV(text);
       setSuccessCount(loadedCustomers.length);
@@ -39,7 +51,8 @@ export const DatasetUploadModal: React.FC<DatasetUploadModalProps> = ({
       setTimeout(() => {
         onClose();
         setSuccessCount(null);
-      }, 1500);
+        setProgress(null);
+      }, 2500);
     } catch (err: any) {
       setError(err?.message || 'Failed to parse CSV dataset. Please check file formatting.');
     } finally {
@@ -164,6 +177,29 @@ export const DatasetUploadModal: React.FC<DatasetUploadModalProps> = ({
             Supports CSV with Customer ID, Name, Contract, Plan, Monthly Charges, Tenure, Support Tickets, etc.
           </p>
         </div>
+
+        {progress !== null && progress.total > 0 && (
+          <div style={{ marginBottom: '24px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.85rem' }}>
+              <span style={{ color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Activity size={14} color="#6366F1" /> Running ML Predictions...
+              </span>
+              <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>{progress.percent}%</span>
+            </div>
+            <div style={{ height: '8px', background: 'var(--bg-tertiary)', borderRadius: '4px', overflow: 'hidden' }}>
+              <div style={{ 
+                height: '100%', 
+                width: `${progress.percent}%`, 
+                background: 'linear-gradient(90deg, #3B82F6 0%, #8B5CF6 100%)',
+                transition: 'width 0.4s ease-out',
+                boxShadow: '0 0 10px rgba(139, 92, 246, 0.5)'
+              }} />
+            </div>
+            <div style={{ textAlign: 'right', marginTop: '6px', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+              {progress.processed} / {progress.total} rows processed
+            </div>
+          </div>
+        )}
 
         {/* Error / Success Feedback */}
         {error && (

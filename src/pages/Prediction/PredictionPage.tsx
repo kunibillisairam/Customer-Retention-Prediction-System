@@ -27,6 +27,7 @@ import { PredictionRequest, PredictionResult, SubscriptionPlan, ContractType, Pa
 import { RiskBadge } from '../../components/ui/RiskBadge';
 import { RiskMeterGauge } from '../../components/ui/RiskMeterGauge';
 import { Toast } from '../../components/ui/Toast';
+import { SkeletonLoader } from '../../components/common/SkeletonLoader';
 import { formatCurrency, formatNumber } from '../../utils/formatters';
 
 export const PredictionPage: React.FC = () => {
@@ -511,7 +512,27 @@ export const PredictionPage: React.FC = () => {
 
           {/* PREDICTION RESULT CARD */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-            {predictionResult ? (
+            {loading ? (
+              <div className="glass-panel" style={{ padding: '32px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <SkeletonLoader width="120px" height="14px" style={{ marginBottom: '8px' }} />
+                    <SkeletonLoader width="180px" height="32px" />
+                  </div>
+                  <SkeletonLoader width="80px" height="28px" borderRadius="14px" />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'center', margin: '20px 0' }}>
+                  <SkeletonLoader width="220px" height="120px" borderRadius="110px 110px 0 0" />
+                </div>
+                <SkeletonLoader width="100%" height="90px" borderRadius="14px" />
+                <div>
+                  <SkeletonLoader width="240px" height="16px" style={{ marginBottom: '16px' }} />
+                  <SkeletonLoader width="100%" height="56px" borderRadius="10px" style={{ marginBottom: '10px' }} />
+                  <SkeletonLoader width="100%" height="56px" borderRadius="10px" style={{ marginBottom: '10px' }} />
+                  <SkeletonLoader width="100%" height="56px" borderRadius="10px" />
+                </div>
+              </div>
+            ) : predictionResult ? (
               <div className="glass-panel" style={{ padding: '32px', display: 'flex', flexDirection: 'column', gap: '24px', border: `2px solid ${predictionResult.riskLevel === 'HIGH' ? 'rgba(239, 68, 68, 0.5)' : 'rgba(16, 185, 129, 0.5)'}` }}>
                 {/* Header Status */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

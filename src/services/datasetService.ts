@@ -197,27 +197,49 @@ export const datasetService = {
       });
     }
 
-    // Save full dataset into memory & localStorage immediately
+    // Save full dataset into memory & localStorage immediately so UI isn't blocked
     this.setDataset(baseCustomers);
 
-    // Run batch predictions in background via single FastAPI request for sample rows
-    predictionService.batchPredictCSV(rawRows.slice(0, 500)).then(batchRes => {
-      if (batchRes && Array.isArray(batchRes.results) && batchRes.results.length > 0) {
-        for (let j = 0; j < baseCustomers.length && j < batchRes.results.length; j++) {
-          const item = batchRes.results[j];
-          if (item) {
-            baseCustomers[j].cancellationProbability = item.cancellationProbability;
-            baseCustomers[j].riskLevel = item.riskLevel;
-            if (baseCustomers[j].status !== 'Cancelled') {
-              baseCustomers[j].status = item.riskLevel === 'HIGH' ? 'At Risk' : 'Active';
+    // Run batch predictions in chunks of 500 so we can stream progress
+    const CHUNK_SIZE = 500;
+    let processedCount = 0;
+    
+    // We intentionally don't await this so the modal can return and UI can stream
+    (async () => {
+      try {
+        for (let i = 0; i < rawRows.length; i += CHUNK_SIZE) {
+          const chunk = rawRows.slice(i, i + CHUNK_SIZE);
+          const batchRes = await predictionService.batchPredictCSV(chunk);
+          
+          if (batchRes && Array.isArray(batchRes.results)) {
+            for (let j = 0; j < batchRes.results.length; j++) {
+              const item = batchRes.results[j];
+              const baseIdx = i + j;
+              if (item && baseCustomers[baseIdx]) {
+                baseCustomers[baseIdx].cancellationProbability = item.cancellationProbability;
+                baseCustomers[baseIdx].riskLevel = item.riskLevel;
+                if (baseCustomers[baseIdx].status !== 'Cancelled') {
+                  baseCustomers[baseIdx].status = item.riskLevel === 'HIGH' ? 'At Risk' : 'Active';
+                }
+              }
             }
+            
+            // Save incrementally
+            this.setDataset([...baseCustomers]);
           }
+          
+          processedCount += chunk.length;
+          const progress = Math.min(Math.round((processedCount / rawRows.length) * 100), 100);
+          
+          // Emit progress event for UI to consume
+          window.dispatchEvent(new CustomEvent('dataset-upload-progress', { 
+            detail: { progress, total: rawRows.length, processed: processedCount } 
+          }));
         }
-        this.setDataset([...baseCustomers]);
+      } catch (err) {
+        console.warn('Batch ML prediction background stream error:', err);
       }
-    }).catch(err => {
-      console.warn('Batch ML prediction background note:', err);
-    });
+    })();
 
     return baseCustomers;
   },
