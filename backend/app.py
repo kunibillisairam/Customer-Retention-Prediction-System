@@ -330,16 +330,17 @@ async def predict_batch_csv(request: Request):
         results = []
         high_risk_count = 0
         estimated_revenue_loss = 0.0
+        if rows:
+            norms = [normalize_input_payload(row) for row in rows]
+            raw_res_list = predictor.predict_batch(norms)
+            
+            for norm, raw_res in zip(norms, raw_res_list):
+                enriched = build_enriched_prediction_response(norm, raw_res)
+                results.append(enriched)
 
-        for row in rows:
-            norm = normalize_input_payload(row)
-            raw_res = predictor.predict_single(norm)
-            enriched = build_enriched_prediction_response(norm, raw_res)
-            results.append(enriched)
-
-            if enriched["riskLevel"] == "HIGH":
-                high_risk_count += 1
-                estimated_revenue_loss += enriched.get("monthlyCharges", 65.0) * 12
+                if enriched["riskLevel"] == "HIGH":
+                    high_risk_count += 1
+                    estimated_revenue_loss += float(norm.get("monthlyCharges", 65.0)) * 12
 
         return {
             "results": results,
