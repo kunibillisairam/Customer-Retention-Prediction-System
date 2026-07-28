@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, Link } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   Users, 
@@ -14,7 +14,8 @@ import {
   HelpCircle, 
   ChevronLeft, 
   ChevronRight,
-  ShieldCheck
+  ShieldCheck,
+  Home
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -35,6 +36,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
     { label: 'Settings', path: '/settings', icon: <Settings size={20} /> },
     { label: 'About', path: '/about', icon: <Info size={20} /> },
     { label: 'Help & Docs', path: '/help', icon: <HelpCircle size={20} /> },
+    { label: 'Home Page', path: '/', icon: <Home size={20} /> },
   ];
 
   return (
@@ -60,7 +62,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
         borderBottom: '1px solid var(--border-color)'
       }}>
         {!isCollapsed && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none' }}>
             <div style={{
               width: '36px',
               height: '36px',
@@ -74,24 +76,26 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
               <ShieldCheck size={22} color="#FFF" />
             </div>
             <div>
-              <h2 style={{ fontSize: '0.95rem', fontWeight: 800, letterSpacing: '-0.01em', color: 'var(--text-main)' }}>RetainAI</h2>
+              <h2 style={{ fontSize: '0.95rem', fontWeight: 800, letterSpacing: '-0.01em', color: 'var(--text-main)', margin: 0 }}>RetainAI</h2>
               <span style={{ fontSize: '0.7rem', color: 'var(--primary)', fontWeight: 600 }}>Enterprise Churn ML</span>
             </div>
-          </div>
+          </Link>
         )}
 
         {isCollapsed && (
-          <div style={{
-            width: '36px',
-            height: '36px',
-            borderRadius: '10px',
-            background: 'var(--primary-glow)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}>
-            <ShieldCheck size={22} color="#FFF" />
-          </div>
+          <Link to="/" style={{ textDecoration: 'none' }}>
+            <div style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: '10px',
+              background: 'var(--primary-glow)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}>
+              <ShieldCheck size={22} color="#FFF" />
+            </div>
+          </Link>
         )}
 
         <button
