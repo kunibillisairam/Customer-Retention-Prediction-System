@@ -125,3 +125,16 @@ All service modules in `src/services/` are API-ready. To route API requests to y
    VITE_API_URL=http://localhost:8000/api
    ```
 2. The frontend will automatically route requests to FastAPI endpoints (`POST /predict`, `GET /customers`, `GET /analytics`, etc.).
+
+---
+
+## 📸 Screenshots
+
+### Dashboard
+![Dashboard](screenshorts/DashBoard.png)
+
+### Machine Learning Model
+![Machine Learning Model](<screenshorts/Machine Learning Model.png>)
+
+### Customer Churn
+![Customer Churn](screenshorts/customer_churn.png)
